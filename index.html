@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Omeed G. Licensed under CC BY-NC 4.0. Created December 27, 2026. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omeed's rolling race</title>
+<meta name="date" content="2026-12-27">
+<meta name="author" content="Omeed G.">
+<meta name="copyright" content="© 2026 Omeed G. Licensed under CC BY-NC 4.0.">
+<meta name="description" content="Race a pencil, a marker and a cube down a cardboard ramp, and find out what really makes one faster.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1c20);--ink:light-dark(#1d1e22,#f4f1ec);--soft:light-dark(#55575e,#b9bac0);--line:light-dark(#d5d2cc,#44464e);--pencil:light-dark(#a02c3a,#f0808c);--marker:light-dark(#1d4fc4,#8db0ff);--cube:light-dark(#0f7359,#5fd0ae);--kraft:light-dark(#d9b08c,#5d432f);--go:#f7d117;--wall:light-dark(#e9e4dc,#4a4741)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible',Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,button{font-family:Grandstander,'Trebuchet MS',sans-serif;line-height:1.1}
+h1{font-size:clamp(32px,5vw,50px);margin:0}h2{font-size:clamp(27px,3.6vw,38px);margin:0 0 12px;text-wrap:balance}h3{font-size:20px;margin:0 0 6px}
+p{max-width:64ch;margin:0 0 14px}.band{padding:clamp(28px,4vw,56px) max(16px,5vw)}.in{max-width:1160px;margin:auto}
+button{font-size:17px;font-weight:700;min-height:44px;padding:8px 18px;border:2px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid #e8472b;outline-offset:3px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:#e8472b}label{font-weight:700}
+.p{color:var(--pencil)}.m{color:var(--marker)}.c{color:var(--cube)}.num{font-weight:800;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px max(16px,5vw) 16px}header p{margin:8px 0 0}
+#stage{background:var(--wall);overflow:hidden}
+#scene{display:block;width:100%;max-width:1240px;margin:auto;overflow:visible;max-height:58vh}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px 48px;padding-block:20px 30px}
+#scene text{font-family:Grandstander,'Trebuchet MS',sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#go{background:var(--go);color:#1d1e22;border-color:#1d1e22;font-size:21px;padding:10px 30px}
+#who,#guess,#views{gap:8px}#views button,#who button,#guess button{padding-inline:12px}
+#msg{min-height:3em;margin:14px 0 6px;font-weight:700}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}
+button,input,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#hclk{display:none}
+@media(max-width:640px){#panel{grid-template-columns:minmax(0,1fr)}
+#clk,.plate{display:none}#hclk{position:relative;z-index:1;display:flex;gap:8px;padding:8px max(16px,5vw);background:var(--bg);border-bottom:1px solid var(--line)}#hclk div{flex:1;font-size:15px;line-height:1.2}#hclk .num{display:block;font-size:30px}
+#views b{flex-basis:100%}#views{gap:6px}#views button{flex:1 1 auto;padding-inline:6px;font-size:15px}#go{flex:1}
+header{padding-block:16px 12px}}
+@media(max-width:640px) and (min-height:640px){#stage{position:sticky;top:0;z-index:2}}
+@media(max-height:480px){#scene{max-height:82vh}}
+</style>
+<main>
+<header><div class="in"><h1>Omeed's rolling race</h1><p>Pick your racers and a hill, guess who wins, then let them go. Ride along to see the race the way they do. The clock stops when they touch the books.</p></div></header>
+<section id="play"><div id="stage"><svg id="scene" viewBox="-510 -510 1050 560" role="img" aria-label="A cardboard ramp leaning on a stack of books, with white paper at the bottom and books at the finish. A pencil, a marker and a cube can race down it."></svg><div id="hclk"></div></div>
+<div class="band" style="padding-block:14px 0"><div class="in row" id="views" role="group" aria-label="Watch from"></div></div>
+<div class="band" style="padding-block:0"><div class="in" id="panel">
+<div>
+<fieldset style="margin-bottom:14px"><legend>Who is racing?</legend><div class="row" id="who"><button aria-pressed="true" data-r="p">Pencil</button><button aria-pressed="true" data-r="m">Marker</button><button aria-pressed="true" data-r="c">Cube</button></div></fieldset>
+<fieldset><legend>My guess</legend><div class="row" id="guess"></div></fieldset>
+<p id="msg" aria-live="polite">Who do you think will win?</p>
+<div class="row"><button id="go">Race!</button><label class="row" style="min-height:44px"><input id="slow" type="checkbox" checked style="width:22px;height:22px;accent-color:#e8472b"> Slow motion</label></div>
+</div>
+<div style="display:grid;gap:14px;align-content:start">
+<div><label for="hill">Book stack: <span id="hv"></span></label><input id="hill" type="range" min="12" max="70" value="26">
+<div class="row"><button id="low">Low hill</button><button id="high">High hill</button></div></div>
+<div id="cubectl"><label for="mu">Cube's bottom: <span id="muv"></span></label><input id="mu" type="range" min="5" max="80" step="5" value="40">
+<div style="display:flex;justify-content:space-between;font-size:15px"><span>Slippery</span><span>Grippy</span></div></div>
+</div></div></div></section>
+
+<style>
+#real{background:var(--kraft)}#real .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px 56px;align-items:center}
+.bar{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px;margin:7px 0}
+.track{position:relative;height:38px}.fill{height:100%;border-radius:0 8px 8px 0;color:#fff;font-weight:700;display:flex;align-items:center;padding-left:12px}
+.fill.fp{background:#a02c3a}.fill.fm{background:#1d4fc4}.sim{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--ink);outline:2px solid var(--kraft)}
+@media(max-width:760px){#real .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="real"><div class="in grid">
+<div><h2>The steep hill saved about half a second. The pencil saved about a tenth.</h2>
+<p>These are the real times from the experiment (the medians, or middle times). Changing the hill made a big difference. Changing the roller made a small one, but the pencil won on both hills.</p>
+<p>The black line on each bar is what the simulation says.</p></div>
+<div id="bars"></div>
+</div></section>
+
+<style>
+#why .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px;margin:22px 0 34px}.two svg{display:block;width:min(100%,250px);margin:0 auto 12px}
+#lab{border-top:3px solid var(--ink);padding-top:26px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);gap:20px 40px;align-items:center}#lab svg{width:100%;max-width:220px;margin:auto;display:block}
+#lt{font-size:52px;display:block}
+@media(max-width:760px){#lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#lab .ctl{grid-column:1/-1;grid-row:2}}
+@media(max-width:480px){#why .two{gap:20px}}
+</style>
+<section class="band" id="why"><div class="in">
+<h2>Is the pencil faster because it is lighter?</h2>
+<p>It's a great guess, but weight cancels out. Gravity pulls harder on a heavy roller, and a heavy roller is harder to get moving by exactly the same amount. What matters is <b>where</b> the weight sits. Here is each one seen from the end:</p>
+<div class="two">
+<div><svg viewBox="-110 -110 220 220" role="img" aria-label="End of a pencil: solid wood with graphite in the middle"><g class="spin"><circle r="100" fill="#a02c3a"/><circle r="91" fill="#e6bd8a"/><path d="M-70-40Q0-62 70-40M-84 0Q-40-18-26 0M26 0Q50 14 84 0M-70 42Q0 62 70 42" fill="none" stroke="#c4935c" stroke-width="5"/><circle r="25" fill="#3a3b40"/></g></svg><h3 class="p">Pencil: solid all the way through</h3><p>Lots of its weight is near the middle, so it is easy to start spinning. More of the hill's push goes into speed.</p></div>
+<div><svg viewBox="-110 -110 220 220" role="img" aria-label="End of a marker: a plastic tube around a soft ink sponge"><g class="spin"><circle r="100" fill="#1d4fc4"/><circle r="74" fill="#f4f6fb"/><circle r="56" fill="#a9c1f5"/><path d="M-30-28h.1M0-38h.1M30-24h.1M-38 4h.1M-8-6h.1M22 8h.1M-20 32h.1M12 36h.1" stroke="#6d92e6" stroke-width="10" stroke-linecap="round"/><path d="M0-98V-78" stroke="#fff" stroke-width="7"/></g></svg><h3 class="m">Marker: a tube with a light sponge</h3><p>More of its weight is out at the edge, so it is harder to start spinning. More of the push gets used up on the spin.</p></div>
+</div>
+<div id="lab">
+<svg viewBox="-110 -110 220 220" role="img" aria-label="Your roller seen from the end"><circle r="100" fill="#e8472b"/><circle id="hole" r="0" fill="var(--bg)"/></svg>
+<div class="ctl"><h3>Build your own roller</h3>
+<label for="wt">Weight: <span id="wv"></span></label><input id="wt" type="range" min="5" max="100" value="20">
+<label for="hol">Size of the hole: <span id="ov"></span></label><input id="hol" type="range" min="0" max="95" value="60">
+<p id="lm" aria-live="polite" style="margin:4px 0 0"></p></div>
+<div><b>Time on the low hill</b><span class="num" id="lt"></span>seconds</div>
+</div></div></section>
+
+<style>
+#cube{background:#0f5f4b;color:#fff}#cube .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px 56px;align-items:start}#cube h3{color:var(--go)}#cube .s{display:grid;gap:16px}#cube .s p{margin:0}
+@media(max-width:760px){#cube .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="cube"><div class="in g">
+<div><h2>Why is the cube so different?</h2><p>A cube has no round side, so it slides. Its whole bottom rubs on the cardboard, and that rubbing is <b>friction</b>. It pushes back the whole way down.</p><p>Friction isn't always the enemy, though. The pencil and marker need its grip to roll at all.</p></div>
+<div class="s">
+<div><h3>Low hill: it may not move</h3><p>Friction holds the cube still until the hill is steep enough. Rollers start on a much gentler hill.</p></div>
+<div><h3>Medium hill: it runs out of speed</h3><p>It slides down, but friction stops it on the flat paper before it reaches the books.</p></div>
+<div><h3>High hill: it can win</h3><p>Rollers spend part of the hill's push on spinning. A cube never spins, so on a very steep or slippery hill it can beat the pencil.</p></div>
+<p>These cube times are predictions. Nobody has raced a real one here yet, and a real cube might tumble or bump at the bottom.</p>
+</div></div></section>
+
+<style>
+#next{background:#2f3136;color:#f6f3ee}#next ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 56px;padding:0;margin:22px 0 0;list-style:none}#next h3{color:var(--go)}#next p{margin:0}
+@media(max-width:640px){#next ol{grid-template-columns:minmax(0,1fr)}}
+details{max-width:78ch}summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+<section class="band" id="next"><div class="in"><h2>Test it for real</h2><p>A scientist tries to prove the idea wrong. Guess before each one!</p>
+<ol>
+<li style="grid-column:1/-1"><h3>Find the cube's sliding point</h3><p>Put a wooden block on the cardboard and add books one at a time. Write down the height where it first slides, then try the block with paper or tape on its bottom. Move the "Cube's bottom" slider until the simulation starts sliding at the same height.</p></li>
+<li><h3>Change only the weight</h3><p>Race an AA battery against a D battery. The D is much heavier, but both are packed full. If weight doesn't matter, they should nearly tie.</p></li>
+<li><h3>Change only the hole</h3><p>Race a solid wooden rolling dowel against an empty cardboard tube. The solid one should win.</p></li>
+<li><h3>Take the marker's cap off</h3><p>The cap makes one end fatter, so the marker may wobble or curve. Does it get faster without it?</p></li>
+<li><h3>Forget the stopwatch</h3><p>Release both together with a ruler and film it in slow motion. Thumbs on a stopwatch can easily be off by a tenth of a second, which is as big as the pencil's lead.</p></li>
+</ol></div></section>
+
+<section class="band"><div class="in"><details><summary>For grown-ups: the model and its guesses</summary>
+<p>For rolling without slipping, a = g(sin θ − c·cos θ)/(1 + k), where k = I/(m r²) says how far out the mass sits. Mass and radius both cancel. A solid cylinder has k = 0.5 and a thin tube has k = 1. On the flat paper it slows by g·c/(1 + k).</p>
+<p>The ramp (80 cm), flat run (65 cm) and rolling resistance (c = 0.02) are estimates, not measurements. The two stack heights, 26 and 70 cm, were chosen so the pencil matches its measured medians. The marker then uses one value, k = 0.78, for both hills. It gives 1.37 s and 0.82 s against measured 1.335 s and 0.845 s.</p>
+<p>That k was picked to fit, so this agreement shows the hollow explanation is possible. It doesn't prove it. The cap, wobble, hand release and timing could also contribute. The model ignores the bump at the bottom of the ramp and any slipping, and both matter more on a steep hill.</p>
+<p>The cube slides with a = g(sin θ − μ·cos θ) and slows by μ·g on the flat, so its mass cancels too. It moves only when tan θ is greater than μ. The starting μ = 0.4 is a typical value for wood on cardboard, not a measurement, and the same μ is used for starting and sliding, and for cardboard and paper. Losing speed at the bottom corner would hurt the cube most, so its steep-hill win is the least certain result here.</p>
+<p>"Less friction" is a fair idea too: a wobbling cap can waste energy. But being light doesn't help by itself, because rolling resistance grows with weight just as gravity's pull does.</p>
+</details></div></section>
+</main>
+<footer class="band" style="padding-block:22px;border-top:1px solid var(--line)"><div class="in"><b>© 2026 Omeed G.</b> Teachers, please use it! You may share and adapt this page for non-commercial use if you credit Omeed G. License: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license" style="color:inherit">CC BY-NC 4.0</a>.<br>Created <time datetime="2026-12-27">December 27, 2026</time></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),G=9.81,L=.8,D=.65,C=.02,KP=.5,KM=.78,S=500;
+const DX=.38,DY=.3,W=.6; // oblique depth direction, ramp width
+function slide(h,mu){const s=h/L,c=Math.sqrt(1-s*s),a=G*(s-mu*c),d=mu*G;if(a<=0)return{T:1/0,end:0,why:'stuck',at:()=>0};
+ const v=Math.sqrt(2*a*L),t1=Math.sqrt(2*L/a),q=v*v-2*d*D,far=v*v/2/d,te=t1+(q>0?(v-Math.sqrt(q))/d:v/d);
+ return{T:q>0?te:1/0,end:te,why:q>0?'':'stopped',at:t=>t>=te?L+Math.min(D,far):t<t1?a*t*t/2:L+v*(t-t1)-d*(t-t1)**2/2}}
+function motion(h,k){const s=h/L,c=Math.sqrt(1-s*s),a=G*(s-C*c)/(1+k),d=G*C/(1+k),v=Math.sqrt(2*a*L),t1=Math.sqrt(2*L/a),T=t1+(v-Math.sqrt(v*v-2*d*D))/d;
+ return{T,end:T,at:t=>t>=T?L+D:t<t1?a*t*t/2:L+v*(t-t1)-d*(t-t1)**2/2}}
+const pt=(x,y,z=0)=>[(x+z*DX)*S,-(y+z*DY)*S].map(n=>n.toFixed(1)).join();
+const poly=(ps,f,x='')=>`<polygon points="${ps.map(p=>pt(...p)).join(' ')}" fill="${f}" ${x}/>`;
+const box=(x0,x1,y0,y1,z0,z1,f,t,s)=>poly([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],t)+poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],s)+poly([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],f);
+const books=[['#c8352a','#dd5a4c','#8f221b'],['#f3efe6','#fff','#c9c3b6'],['#3f6fb8','#6b95d6','#2b4f88'],['#2a2b30','#45474e','#17181b'],['#7cc4ab','#a5dcc8','#54967f'],['#e8472b','#f36d52','#ab2f1a']];
+const N='http://www.w3.org/2000/svg';let hill=.26,raf=0,guess='',t0=0,mu=.4,view='room',last={p:0,m:0,c:0},on={p:1,m:1,c:1};const NAME={p:'pencil',m:'marker',c:'cube'},VAR={p:'--pencil',m:'--marker',c:'--cube'},ids=()=>['p','m','c'].filter(i=>on[i]);
+$('scene').innerHTML='<g id="side"><g id="back"></g><g id="rm"></g><g id="rc"></g><g id="rp"></g><g id="fin"></g></g><g id="pov"></g>'+'<g id="clk"></g>';
+function drawScene(){const s=hill/L,c=Math.sqrt(1-s*s),X=-L*c;
+ let o=`<rect x="-4000" y="-190" width="8000" height="2000" fill="#3a3c42"/><rect x="-4000" y="-204" width="8000" height="14" fill="#fbf8f2"/>`;
+ for(let i=0;i<150;i++){const x=(i*397)%2600-1300,y=-175+(i*71)%330;o+=`<path d="M${x} ${y}l${20+i%5*9} ${i%3*5-5}" stroke="${i%2?'#4d5058':'#2b2d32'}" stroke-width="4"/>`}
+ o+=poly([[X-.2,0,-.04],[.02,0,-.04],[.02,0,W],[X-.2,0,W]],'#222428','opacity=".7"');
+ const n=Math.max(3,Math.round(hill/.042));for(let i=0;i<n;i++){const b=books[i%6],j=[0,.016,-.012,.008][i%4];o+=box(X-.21+j,X+.012+Math.min(j,0),hill*i/n,hill*(i+1)/n-.003,.06,W-.06,b[0],b[1],b[2])}
+ o+=poly([[-.02,0,0],[D,0,0],[D,0,W],[-.02,0,W]],'#fdfdfb');
+ o+=`<g fill="none" stroke="#7d9be0" stroke-width="2.5"><ellipse cx="${(.3+.3*DX)*S}" cy="${-.3*DY*S}" rx="66" ry="25"/><path d="M${pt(.12,0,.08)}q30 -12 60 0t50 -4M${pt(.42,0,.5)}q24 -9 48 0t40 -3M${pt(.46,0,.12)}q20 -9 44 0t30 -3"/></g>`;
+ let e='';for(let i=3;i>=0;i--){const b=books[[1,5,1,2][i]],z=i*.17-.03;e+=box(D,D+.15,0,[.022,.02,.024,.021][i],z,z+.165,b[0],b[1],b[2])}
+ const th=.018,nx=s*th,ny=c*th;
+ o+=poly([[X,hill,0],[0,0,0],[0,0,W],[X,hill,W]],'#c99f79');
+ o+=poly([[X*.52,hill*.52,0],[X*.51,hill*.51,0],[X*.51,hill*.51,W],[X*.52,hill*.52,W]],'#b88d67');
+ o+=poly([[X,hill,0],[0,0,0],[-nx,-0,0],[X-nx,hill-ny,0]],'#f2cd12');
+ $('back').innerHTML=o;$('fin').innerHTML=e;place({p:0,m:0,c:0})}
+const small=matchMedia('(max-width:640px)');small.addEventListener('change',()=>place(last));
+function place(pos){last=pos;$('scene').setAttribute('viewBox',!small.matches?'-510 -510 1050 560':view=='room'?'-510 -505 1050 555':'-310 -475 650 520');$('side').style.display=view=='room'?'':'none';$('pov').innerHTML='';$('clk').removeAttribute('transform');if(view!='room'){pov(pos);return}
+ const sp=pos.p,sm=pos.m;cube(pos.c);
+ for(const[id,s,z0,z1,r]of[['rm',sm,.41,.58,.023],['rp',sp,.02,.25,.016]]){
+  if(!on[id[1]]){$(id).innerHTML='';continue}
+  const q=hill/L,c=Math.sqrt(1-q*q),end=L+D-r,u=Math.max(r,Math.min(s,end));
+  let x,y;if(u<L){x=-(L-u)*c+q*r;y=(L-u)*q+c*r}else{x=u-L;y=r}
+  if(u<L&&x>0&&y<r)y=r;
+  const w=r*2*S,seg=(a,b,f,k=1,cap='butt')=>{const A=pt(x,y,a).split(','),B=pt(x,y,b).split(',');return`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${f}" stroke-width="${w*k}" stroke-linecap="${cap}"/>`};
+  const ph=s/r,vis=Math.cos(ph)>0,off=Math.sin(ph)*r*.7;
+  let o=`<g transform="translate(5 7)" opacity=".3">${seg(z0,z1,'#000')}</g>`;
+  if(id=='rp')o+=seg(z0,z0+.012,'#2b2c30',.35)+seg(z0+.01,z0+.03,'#e6bd8a',.75)+seg(z0+.03,z1-.03,'#a02c3a')+seg(z1-.03,z1-.015,'#d9b23a')+seg(z1-.015,z1,'#ef9a9a');
+  else o+=seg(z0,z0+.055,'#1d4fc4',1.15)+seg(z0+.055,z1-.012,'#f4f6fb')+seg(z1-.012,z1,'#1d4fc4');
+  if(vis){const A=pt(x-off*.6,y+off*.6,z0+.06).split(','),B=pt(x-off*.6,y+off*.6,z1-.035).split(',');o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${id=='rp'?'#f3c9b4':'#1d4fc4'}" stroke-width="3"/>`}
+  $(id).innerHTML=o}}
+function cube(sc){if(!on.c){$('rc').innerHTML='';return}
+ const e=.066,z0=.295,z1=z0+e,u=Math.max(e,Math.min(sc,L+D)),th=Math.asin(hill/L);
+ const A=u<=L?th:th*Math.max(0,1-(u-L)/e),c=Math.cos(A),q=Math.sin(A),fx=u<L?-(L-u)*Math.cos(th):u-L,fy=u<L?(L-u)*Math.sin(th):0;
+ const P=(b,h,z)=>[fx-b*c+h*q,fy+b*q+h*c,z],b=Math.tan(A)<DX/DY?0:e;
+ $('rc').innerHTML=`<g transform="translate(6 8)" opacity=".3">${poly([P(0,0,z0),P(e,0,z0),P(e,0,z1),P(0,0,z1)],'#000')}</g>`+poly([P(b,0,z0),P(b,e,z0),P(b,e,z1),P(b,0,z1)],'#0a5341')+poly([P(0,e,z0),P(e,e,z0),P(e,e,z1),P(0,e,z1)],'#5fd0ae')+poly([P(0,0,z0),P(e,0,z0),P(e,e,z0),P(0,e,z0)],'#1b8f70')}
+// Ride-along camera: sits just behind the chosen racer, looking down the course
+function pov(pos){
+ const th=Math.asin(hill/L),ct=Math.cos(th),st=Math.sin(th),half=.033;
+ const lane={p:[.02,.25,.016],m:[.41,.58,.023],c:[.295,.361,.033]};
+ const clampU=(i,v)=>i=='c'?Math.max(.066,Math.min(v,L+D))-half:Math.max(lane[i][2],Math.min(v,L+D-lane[i][2]));
+ const tilt=u=>th*Math.min(1,Math.max(0,(L+.12-u)/.2));
+ const surf=(u,h=0)=>u<L?[-(L-u)*ct+h*st,Math.max((L-u)*st+h*ct,h)]:[u-L,h];
+ const me=clampU(view,pos[view]),A=tilt(me),[ox,oy]=surf(me),cx=ox-.2*Math.cos(A)+.13*Math.sin(A),cy=oy+.2*Math.sin(A)+.13*Math.cos(A),cz=(lane[view][0]+lane[view][1])/2;
+ const pitch=A*.86+.3,F=[Math.cos(pitch),-Math.sin(pitch)],U=[Math.sin(pitch),Math.cos(pitch)],near=.03,f=520;
+ const cam=p=>{const x=p[0]-cx,y=p[1]-cy;return[cz-p[2],x*U[0]+y*U[1],x*F[0]+y*F[1]]};
+ const scr=q=>[15+q[0]*f/q[2],-215-q[1]*f/q[2]];
+ const face=(ps,fill)=>{const q=ps.map(cam),o=[];q.forEach((a,i)=>{const b=q[(i+1)%q.length];if(a[2]>=near)o.push(a);if((a[2]>=near)!=(b[2]>=near)){const k=(near-a[2])/(b[2]-a[2]);o.push(a.map((v,j)=>v+(b[j]-v)*k))}});
+  return o.length<3?'':`<polygon points="${o.map(v=>scr(v).map(n=>n.toFixed(1)).join()).join(' ')}" fill="${fill}"/>`};
+ const rect=(x0,x1,z0,z1,y,c)=>face([[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],c);
+ const strip=(a,b,z0,z1,c,h=0)=>face([[...surf(a,h),z0],[...surf(b,h),z0],[...surf(b,h),z1],[...surf(a,h),z1]],c);
+ // convex solid: draw only the faces turned toward the camera
+ const solid=(P,cols)=>{const m=[0,1,2].map(j=>P.reduce((t,p)=>t+p[j],0)/8);return[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]].map((ix,i)=>{const q=ix.map(k=>P[k]),c=[0,1,2].map(j=>q.reduce((t,p)=>t+p[j],0)/4);
+  return c.reduce((t,v,j)=>t+(v-m[j])*([cx,cy,cz][j]-v),0)>0?face(q,cols[i>>1]):''}).join('')};
+ const X=D+2.4;let o='<rect x="-4000" y="-4000" width="8000" height="8000" fill="var(--wall)"/>';
+ o+=rect(-3,X,-6,7,0,'#3a3c42')+face([[X,0,-6],[X,.1,-6],[X,.1,7],[X,0,7]],'#fbf8f2');
+ for(let i=0;i<170;i++){const x=((i*397)%3300)/1000-.35,z=((i*733)%4200)/1000-1.8;if(x<D+.16&&z>-.06&&z<W+.06)continue;const l=.05+i%4*.02;o+=face([[x,0,z],[x+.012,0,z],[x+.012+i%3*.02,0,z+l],[x+i%3*.02,0,z+l]],i%2?'#4d5058':'#2b2d32')}
+ o+=rect(-.02,D,0,W,0,'#fdfdfb');
+ const ring=(x,z,a,b,w,c)=>{let t='';for(let i=0;i<28;i++){const g=i/28*2*Math.PI,h=(i+1)/28*2*Math.PI,q=(e,k)=>[x+Math.cos(e)*a*k,0,z+Math.sin(e)*b*k];t+=face([q(g,1),q(h,1),q(h,w),q(g,w)],c)}return t};
+ o+=ring(.32,.3,.13,.17,.95,'#7d9be0');for(const[x,z]of[[.1,.05],[.1,.42],[.5,.06],[.52,.42]])for(let i=0;i<3;i++)o+=rect(x+i*.03,x+i*.03+.005,z,z+.12-i*.02,0,'#7d9be0');
+ for(let i=3;i>=0;i--){const b=books[[1,5,1,2][i]],z=i*.17-.03,h=[.022,.02,.024,.021][i],P=[];for(const x of[D,D+.15])for(const y of[0,h])for(const w of[z,z+.165])P.push([x,y,w]);o+=solid(P,[b[0],b[1],b[2]])}
+ o+=strip(-.015,L,0,W,'#c99f79');for(let u=.1;u<L-.02;u+=.1)o+=strip(u,u+.004,0,W,'#b58a64');
+ o+=strip(-.015,0,0,W,'#f2cd12');
+ const draw={};
+ for(const i of ids()){const[z0,z1,R]=lane[i],u=clampU(i,pos[i]);
+  if(i=='c'){const a=u+half,A=a<=L?th:th*Math.max(0,1-(a-L)/.066),c=Math.cos(A),q=Math.sin(A),[fx,fy]=surf(a),P=[];
+   for(const b of[.066,0])for(const h of[0,.066])for(const z of[z0,z1])P.push([fx-b*c+h*q,fy+b*q+h*c,z]);
+   draw[i]=face([P[0],P[1],P[5],P[4]],'#0006')+solid(P,['#1b8f70','#5fd0ae','#0a5341']);continue}
+  const a=tilt(u),C=surf(u,R),B=surf(u),dir=[Math.cos(a),-Math.sin(a)],nr=[Math.sin(a),Math.cos(a)];
+  const tube=(za,zb,fill,k=1)=>{const A=cam([...C,za]),Z=cam([...C,zb]);if(A[2]<near||Z[2]<near)return'';const p=scr(A),q=scr(Z),ra=R*k*f/A[2],rb=R*k*f/Z[2];return`<polygon points="${p[0]},${p[1]-ra} ${q[0]},${q[1]-rb} ${q[0]},${q[1]+rb} ${p[0]},${p[1]+ra}" fill="${fill}"/>`};
+  let t=face([[B[0]-dir[0]*R,B[1]-dir[1]*R,z0],[B[0]+dir[0]*R*1.6,Math.max(0,B[1]+dir[1]*R*1.6),z0],[B[0]+dir[0]*R*1.6,Math.max(0,B[1]+dir[1]*R*1.6),z1],[B[0]-dir[0]*R,B[1]-dir[1]*R,z1]],'#0005');
+  t+=i=='p'?tube(z0,z0+.014,'#2b2c30',.35)+tube(z0+.012,z0+.032,'#e6bd8a',.75)+tube(z0+.03,z1-.03,'#a02c3a')+tube(z1-.03,z1-.015,'#d9b23a')+tube(z1-.015,z1,'#ef9a9a'):tube(z0,z0+.055,'#1d4fc4',1.15)+tube(z0+.055,z1-.012,'#f4f6fb')+tube(z1-.012,z1,'#1d4fc4');
+  for(let k=0;k<3;k++){const ph=pos[i]/R+k*2.094,e=w=>{const g=ph+w;return[C[0]+R*(Math.sin(g)*dir[0]+Math.cos(g)*nr[0]),C[1]+R*(Math.sin(g)*dir[1]+Math.cos(g)*nr[1])]},m=e(0);
+   if((m[0]-C[0])*(cx-m[0])+(m[1]-C[1])*(cy-m[1])>0)t+=face([[...e(-.13),z0+.06],[...e(.13),z0+.06],[...e(.13),z1-.035],[...e(-.13),z1-.035]],i=='p'?'#f3c9b4':'#1d4fc4')}
+  draw[i]=t}
+ o+=ids().sort((a,b)=>clampU(b,pos[b])-clampU(a,pos[a])).map(i=>draw[i]).join('');
+ const n=ids().length,tf=clkAt();$('clk').setAttribute('transform',tf);o+=`<rect class="plate" transform="${tf}" x="${n>1?30:280}" y="-458" width="${n>1?498:248}" height="168" rx="16" fill="var(--wall)"/>`;
+ $('pov').innerHTML=o}
+// clocks sit on the side the course leaves empty
+const clkAt=()=>view=='m'?`translate(${ids().length>1?-518:-690} -165) scale(.68)`:'translate(176 -165) scale(.68)';
+function views(){if(!on[view])view='room';$('views').innerHTML='<b>Watch from</b>'+['room',...ids()].map(i=>`<button data-v="${i}" aria-pressed="${i==view}">${i=='room'?'The room':NAME[i][0].toUpperCase()+NAME[i].slice(1)}</button>`).join('')}
+function clocks(){const a=ids(),n=a.length,w=n>2?162:235,x0=n>2?52:n>1?70:305,f=n>2?66:98;
+ $('clk').innerHTML=a.map((i,k)=>`<g fill="var(${VAR[i]})"><text x="${x0+k*w}" y="-405" font-size="${n>2?36:42}">${NAME[i][0].toUpperCase()+NAME[i].slice(1)}</text><text id="t${i}" x="${x0+k*w}" y="${n>2?-338:-312}" font-size="${f}">0.00</text></g>`).join('');$('hclk').innerHTML=a.map(i=>`<div class="${i}"><b>${NAME[i][0].toUpperCase()+NAME[i].slice(1)}</b><span class="num" id="h${i}">0.00</span></div>`).join('')}
+function guesses(){if(guess!='t'&&!on[guess])guess='';$('guess').innerHTML=[...ids(),'t'].map(i=>`<button data-g="${i}" aria-pressed="${i==guess}">${i=='t'?'Tie':NAME[i][0].toUpperCase()+NAME[i].slice(1)}</button>`).join('')}
+const f2=n=>n.toFixed(2);
+function reset(){cancelAnimationFrame(raf);raf=0;$('hv').textContent=Math.round(hill*100)+' cm high';clocks();$('cubectl').hidden=!on.c;$('mu').value=mu*100;$('muv').textContent=mu<.15?'like ice':mu<.3?'smooth plastic':mu<.5?'wood':mu<.65?'rough wood':'rubbery';$('msg').textContent=guess?'Guess locked in. Press Race!':'Who do you think will win?';drawScene()}
+function done(R){const f=ids().filter(i=>R[i].T<1/0).sort((a,b)=>R[a].T-R[b].T),[a,b]=f;let o='',w='';
+ if(a&&b){const d=R[b].T-R[a].T;if(d<.01){w='t';o=`The ${NAME[a]} and the ${NAME[b]} tie! `}else{w=a;o=`The ${NAME[a]} wins, ${f2(d)} seconds ahead of the ${NAME[b]}. `}}
+ else if(a){w=a;o=`The ${NAME[a]} reaches the books in ${f2(R[a].T)} seconds. `}
+ if(on.c&&R.c.why)o+=R.c.why=='stuck'?"The cube won't budge. It needs a steeper hill or a more slippery bottom. ":'The cube slid down, but friction stopped it on the paper. ';
+ if(guess&&w)o+=guess==w?'You called it!':'Not your guess this time!';$('msg').textContent=o}
+function race(){reset();const R={p:motion(hill,KP),m:motion(hill,KM),c:slide(hill,mu)},a=ids(),last=Math.max(...a.map(i=>R[i].end)),sp=$('slow').checked?.25:1;
+ const show=t=>{place({p:R.p.at(t),m:R.m.at(t),c:R.c.at(t)});for(const i of a){const e=$('t'+i),w=t>=R[i].end&&R[i].why;e.textContent=w?w=='stuck'?'stuck':'stops':f2(Math.min(t,R[i].T));$('h'+i).textContent=e.textContent;if(w)e.setAttribute('font-size',50)}};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){show(99);done(R);return}
+ $('msg').textContent='Go!';t0=0;
+ const step=n=>{t0=t0||n;const t=(n-t0)/1000*sp;show(t);if(t<last)raf=requestAnimationFrame(step);else{raf=0;done(R)}};raf=requestAnimationFrame(step)}
+const setHill=v=>{$('hill').value=v;hill=v/100;reset()};
+$('hill').oninput=e=>setHill(+e.target.value);$('low').onclick=()=>setHill(26);$('high').onclick=()=>setHill(70);$('go').onclick=race;
+$('guess').onclick=e=>{const b=e.target.closest('button');if(!b)return;guess=b.dataset.g;for(const x of $('guess').children)x.setAttribute('aria-pressed',x==b);if(!raf)reset()};
+const picks=()=>{for(const x of $('who').children)x.setAttribute('aria-pressed',!!on[x.dataset.r]);guesses();views();reset()};
+$('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;for(const x of $('views').querySelectorAll('button'))x.setAttribute('aria-pressed',x==b);if(!raf)place(last)};
+$('who').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.r;if(on[i]&&ids().length<2){$('msg').textContent='Keep at least one racer.';return}on[i]=on[i]?0:1;picks()};
+$('mu').oninput=e=>{mu=e.target.value/100;reset()};
+const max=1.45;
+$('bars').innerHTML=[['Low hill',.26,1.26,1.335],['High hill',.7,.75,.845]].map(([n,h,p,m])=>`<h3 style="margin-top:14px">${n}</h3>`+[['Pencil','fp',p,KP],['Marker','fm',m,KM]].map(([l,c,v,k])=>`<div class="bar"><b>${l}</b><div class="track"><div class="fill ${c}" style="width:${v/max*100}%">${v} s</div><div class="sim" style="left:${motion(h,k).T/max*100}%"></div></div></div>`).join('')).join('');
+function lab(){const w=+$('wt').value,o=+$('hol').value/100,k=(1+o*o)/2,T=motion(.26,k).T,d=T-motion(.26,KP).T;$('wv').textContent=w+' grams';$('ov').textContent=o?Math.round(o*100)+'% of the way out':'none, it is solid';$('hole').setAttribute('r',o*100);$('lt').textContent=f2(T);
+ $('lm').textContent=d<.005?'It ties with the pencil. Now slide the weight. Does the time change?':`It finishes ${f2(d)} seconds after the pencil. Try both sliders. Which one changes the time?`}
+$('wt').oninput=$('hol').oninput=lab;lab();picks();
+}
+</script>
+</body>
+</html>
